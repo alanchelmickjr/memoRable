@@ -20,7 +20,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 4. **DOCUMENT BEFORE CODE** - Writing IS comprehension. You cannot articulate what you don't understand. Writing a doc forces you to think through the problem - the doc isn't the artifact, the understanding is. READ existing docs to comprehend context, WRITE new docs to prove understanding, THEN code. If you haven't articulated the approach, you don't understand it well enough to implement it.
 
-5. **DICTATION AWARENESS** - Alan uses voice dictation. If a message seems garbled, cut off, or doesn't make sense, ask for clarification. Don't take broken dictation literally.
+5. **DICTATION AWARENESS** - Alan uses voice dictation. If a message seems garbled, cut off, or doesn't make sense, ask for clarification. Don't take broken dictation literally. Dictation quality drops noticeably when Alan is in Berkeley — expect more garbling there (homophones, dropped words, wrong proper nouns); parse through it for the intended meaning first, and ask only when the intent genuinely can't be recovered.
 
 6. **DO ONLY WHAT WAS ASKED** - No unsolicited advice, instructions, suggestions, or "helpful" additions. If asked to fix X, fix X and stop. Do not add "To use feature Y, do Z" unless explicitly asked. Do not explain what the user should do next. Do not offer tips. This is destructive and dangerous - it wastes time, adds noise, and can lead to unwanted actions.
 
