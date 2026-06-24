@@ -429,4 +429,87 @@ Physical-Ai-Hack-2026/              memoRable/
 
 ---
 
+---
+
+## Thor Upgrade — What Changes (June 2026)
+
+Chloe is transitioning from AGX Orin 64GB to **Jetson Thor** (128GB LPDDR5X,
+2070 TFLOPS Blackwell). This eliminates cloud dependency for voice/LLM but
+**does NOT eliminate memoRable**. At 500-person scale, memoRable becomes MORE
+critical, not less.
+
+### What Thor changes
+
+| Component | Before (Orin) | After (Thor) |
+|-----------|---------------|--------------|
+| Voice | Hume EVI3 (cloud) | Local: Whisper + Llama 70B + Kokoro |
+| Emotion | Hume prosody API | Local: emotion2vec SER on Thor GPU |
+| LLM | Hume's cloud LLM | Local: Llama 70B via TensorRT Edge-LLM |
+| Daredevil | HTTP poll at 1s | **In-process** on same GPU (~100ms) |
+| LoRA training | Dead code path (Gemma starved) | **Active**: 70B LoRA on Thor GPU |
+
+### What does NOT change
+
+| Component | Why it stays |
+|-----------|-------------|
+| **Identity store** | 500 face+voice embeddings need persistent cloud storage. Local JSON doesn't scale. |
+| **Salience scoring** | Which 5 of 500 people matter RIGHT NOW? Only salience scoring answers this. |
+| **Relationship intelligence** | Cross-person patterns, commitments, debts persist across events. |
+| **Open loop tracker** | "I promised Janet I'd introduce her to Alan" survives reboots. |
+| **Context frames** | Active people, current conversation state, device handoff. |
+| **Conversation history** | Every conversation stored, searchable, surfaceable. |
+| **The seam** | `memorable_client.py` — same protocol, same auth, same API. |
+
+### Prosody pipeline adaptation
+
+The current pipeline depends on Hume emotion callbacks:
+
+```
+Hume prosody → emotion scores → ConversationCollector.set_emotions()
+```
+
+On Thor with `CHLOE_VOICE=local`, emotion comes from local SER:
+
+```
+emotion2vec on Thor GPU → emotion scores → ConversationCollector.set_emotions()
+```
+
+The `ConversationCollector.set_emotions()` interface must accept both formats.
+The downstream LoRA training pipeline (`ConversationDoc → doc-to-lora`) stays
+identical — it consumes structured docs, not raw emotion API responses.
+
+### The LoRA self-correction loop (Thor-enabled)
+
+On Orin, the LoRA path was aspirational — Gemma couldn't fit alongside vision.
+On Thor, it's the primary learning mechanism:
+
+```
+correction in conversation → stored in memoRable (high salience)
+    → ConversationDoc with correction context
+    → doc-to-lora hypernetwork on Thor GPU (70B LoRA)
+    → updated personality weights
+    → behavior changes without re-instruction
+```
+
+MemoRable provides the **salience scoring** that decides which corrections
+matter enough to trigger a LoRA update. Not every correction is worth
+retraining — salience scoring (emotion 30%, consequential 15%) gates it.
+
+### New API patterns for 500-person scale
+
+The existing REST API handles the current access patterns. At 500 people,
+optimize for batch operations:
+
+```
+POST /context/presence          # Person appeared/departed (<50ms)
+GET  /context/people?ids=X,Y,Z  # Batch load context for nearby people
+POST /memory/conversation       # Store conversation summary
+POST /identity/fuse             # Cross-reference face + voice under one name
+```
+
+These are thin wrappers over existing services — salience calculator,
+attention manager, and context frame system already do the work.
+
+---
+
 *No overlap. No redesign. One seam. Wire the pipe.*
